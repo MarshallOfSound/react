@@ -64,6 +64,11 @@ export default function getListener(
   }
   // $FlowFixMe[invalid-computed-prop]
   const listener = props[registrationName];
+  if (listener == null) {
+    // Common case: no listener for this event on this node. Check this before
+    // shouldPreventMouseEvent so we don't inspect `disabled`/type for nothing.
+    return null;
+  }
   if (shouldPreventMouseEvent(registrationName, inst.type, props)) {
     return null;
   }
