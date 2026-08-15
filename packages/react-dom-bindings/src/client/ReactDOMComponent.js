@@ -621,7 +621,13 @@ function setProp(
         if (__DEV__ && typeof value !== 'function') {
           warnForInvalidEventListener(key, value);
         }
-        trapClickOnNonInteractiveElement(domElement as any as HTMLElement);
+        // The trap only needs to be installed once. If there was a previous
+        // non-null value then it was already installed by the mount, hydration
+        // or a previous update, so don't touch the DOM again just because the
+        // handler identity changed.
+        if (prevValue == null) {
+          trapClickOnNonInteractiveElement(domElement as any as HTMLElement);
+        }
       }
       return;
     }
@@ -630,7 +636,9 @@ function setProp(
         if (__DEV__ && typeof value !== 'function') {
           warnForInvalidEventListener(key, value);
         }
-        listenToNonDelegatedEvent('scroll', domElement);
+        if (prevValue == null) {
+          listenToNonDelegatedEvent('scroll', domElement);
+        }
       }
       return;
     }
@@ -639,10 +647,12 @@ function setProp(
         if (__DEV__ && typeof value !== 'function') {
           warnForInvalidEventListener(key, value);
         }
-        listenToNonDelegatedEvent('scrollend', domElement);
-        if (enableScrollEndPolyfill) {
-          // For use by the polyfill.
-          listenToNonDelegatedEvent('scroll', domElement);
+        if (prevValue == null) {
+          listenToNonDelegatedEvent('scrollend', domElement);
+          if (enableScrollEndPolyfill) {
+            // For use by the polyfill.
+            listenToNonDelegatedEvent('scroll', domElement);
+          }
         }
       }
       return;
@@ -1053,7 +1063,9 @@ function setPropOnCustomElement(
         if (__DEV__ && typeof value !== 'function') {
           warnForInvalidEventListener(key, value);
         }
-        listenToNonDelegatedEvent('scroll', domElement);
+        if (prevValue == null) {
+          listenToNonDelegatedEvent('scroll', domElement);
+        }
       }
       return;
     }
@@ -1062,10 +1074,12 @@ function setPropOnCustomElement(
         if (__DEV__ && typeof value !== 'function') {
           warnForInvalidEventListener(key, value);
         }
-        listenToNonDelegatedEvent('scrollend', domElement);
-        if (enableScrollEndPolyfill) {
-          // For use by the polyfill.
-          listenToNonDelegatedEvent('scroll', domElement);
+        if (prevValue == null) {
+          listenToNonDelegatedEvent('scrollend', domElement);
+          if (enableScrollEndPolyfill) {
+            // For use by the polyfill.
+            listenToNonDelegatedEvent('scroll', domElement);
+          }
         }
       }
       return;
@@ -1076,7 +1090,9 @@ function setPropOnCustomElement(
         if (__DEV__ && typeof value !== 'function') {
           warnForInvalidEventListener(key, value);
         }
-        trapClickOnNonInteractiveElement(domElement as any as HTMLElement);
+        if (prevValue == null) {
+          trapClickOnNonInteractiveElement(domElement as any as HTMLElement);
+        }
       }
       return;
     }
