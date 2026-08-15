@@ -1215,17 +1215,28 @@ function createChildReconciler(
       } else {
         nextOldFiber = oldFiber.sibling;
       }
-      const newFiber = updateSlot(
-        returnFiber,
-        oldFiber,
-        newChildren[newIdx],
-        lanes,
-      );
+      const newChild = newChildren[newIdx];
+      const newFiber = updateSlot(returnFiber, oldFiber, newChild, lanes);
       if (newFiber === null) {
-        // TODO: This breaks on empty slots like null children. That's
-        // unfortunate because it triggers the slow path all the time. We need
-        // a better way to communicate whether this was a miss or null,
-        // boolean, undefined, etc.
+        if (
+          (newChild === null || typeof newChild !== 'object') &&
+          (oldFiber === null || oldFiber.key === null)
+        ) {
+          // This slot renders nothing (null, undefined, a boolean, '', or a
+          // function/symbol in error). Text always matches an unkeyed slot,
+          // so a non-object child can only get here if it is empty. An
+          // unkeyed old fiber at this index can never be matched from another
+          // index, so it is a deletion, and a hole in the old list needs no
+          // work. Either way we can stay on the fast path instead of falling
+          // back to the Map for the rest of the list.
+          if (oldFiber !== null) {
+            deleteChild(returnFiber, oldFiber);
+          }
+          oldFiber = nextOldFiber;
+          continue;
+        }
+        // Otherwise this is a key mismatch (or an object that resolved to
+        // nothing) and we need to fall back to the slow path.
         if (oldFiber === null) {
           oldFiber = nextOldFiber;
         }
@@ -1236,7 +1247,7 @@ function createChildReconciler(
         knownKeys = warnOnInvalidKey(
           returnFiber,
           newFiber,
-          newChildren[newIdx],
+          newChild,
           knownKeys,
         );
       }
@@ -1522,12 +1533,22 @@ function createChildReconciler(
       } else {
         nextOldFiber = oldFiber.sibling;
       }
-      const newFiber = updateSlot(returnFiber, oldFiber, step.value, lanes);
+      const newChild = step.value;
+      const newFiber = updateSlot(returnFiber, oldFiber, newChild, lanes);
       if (newFiber === null) {
-        // TODO: This breaks on empty slots like null children. That's
-        // unfortunate because it triggers the slow path all the time. We need
-        // a better way to communicate whether this was a miss or null,
-        // boolean, undefined, etc.
+        if (
+          (newChild === null || typeof newChild !== 'object') &&
+          (oldFiber === null || oldFiber.key === null)
+        ) {
+          // This slot renders nothing. See the equivalent branch in
+          // reconcileChildrenArray() for why it is safe to stay on the fast
+          // path here.
+          if (oldFiber !== null) {
+            deleteChild(returnFiber, oldFiber);
+          }
+          oldFiber = nextOldFiber;
+          continue;
+        }
         if (oldFiber === null) {
           oldFiber = nextOldFiber;
         }
@@ -1538,7 +1559,7 @@ function createChildReconciler(
         knownKeys = warnOnInvalidKey(
           returnFiber,
           newFiber,
-          step.value,
+          newChild,
           knownKeys,
         );
       }
