@@ -376,4 +376,52 @@ describe('ReactJSXRuntime', () => {
     ]);
     expect(elementWithSpreadKey.props).not.toBe(configWithKey);
   });
+
+  it('uses a spread key over the static key, and coerces both to strings', () => {
+    const jsx = __DEV__ ? JSXDEVRuntime.jsxDEV : JSXRuntime.jsx;
+
+    expect(jsx('div', {}).key).toBe(null);
+    expect(jsx('div', {}, undefined).key).toBe(null);
+    expect(jsx('div', {}, null).key).toBe('null');
+    expect(jsx('div', {}, 1).key).toBe('1');
+    expect(jsx('div', {key: undefined}).key).toBe(null);
+    assertConsoleErrorDev([
+      'A props object containing a "key" prop is being spread into JSX:\n' +
+        '  let props = {key: someKey};\n' +
+        '  <div {...props} />\n' +
+        'React keys must be passed directly to JSX without using spread:\n' +
+        '  let props = {};\n' +
+        '  <div key={someKey} {...props} />',
+    ]);
+    // An explicitly undefined spread key does not override the static key,
+    // but the props object is still cloned without `key`.
+    const undefinedSpreadKey = jsx('div', {key: undefined}, 'static');
+    expect(undefinedSpreadKey.key).toBe('static');
+    expect(Object.keys(undefinedSpreadKey.props)).toEqual([]);
+    expect(jsx('div', {key: 2}, 'static').key).toBe('2');
+    expect(jsx('div', {key: null}, 'static').key).toBe('null');
+  });
+
+  // @gate enableOptimisticKey
+  it('preserves optimisticKey whether passed statically or spread', () => {
+    const jsx = __DEV__ ? JSXDEVRuntime.jsxDEV : JSXRuntime.jsx;
+
+    expect(jsx('div', {}, React.optimisticKey).key).toBe(React.optimisticKey);
+    expect(jsx('div', {key: React.optimisticKey}).key).toBe(
+      React.optimisticKey,
+    );
+    assertConsoleErrorDev([
+      'A props object containing a "key" prop is being spread into JSX:\n' +
+        '  let props = {key: someKey};\n' +
+        '  <div {...props} />\n' +
+        'React keys must be passed directly to JSX without using spread:\n' +
+        '  let props = {};\n' +
+        '  <div key={someKey} {...props} />',
+    ]);
+    // A spread string key overrides a static optimisticKey and vice versa.
+    expect(jsx('div', {key: 'real'}, React.optimisticKey).key).toBe('real');
+    expect(jsx('div', {key: React.optimisticKey}, 'real').key).toBe(
+      React.optimisticKey,
+    );
+  });
 });

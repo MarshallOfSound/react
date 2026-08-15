@@ -308,17 +308,6 @@ export function jsxProd(type, config, maybeKey) {
     }
   }
 
-  if (hasValidKey(config)) {
-    if (enableOptimisticKey && maybeKey === REACT_OPTIMISTIC_KEY) {
-      key = REACT_OPTIMISTIC_KEY;
-    } else {
-      if (__DEV__) {
-        checkKeyStringCoercion(config.key);
-      }
-      key = '' + config.key;
-    }
-  }
-
   let props;
   if (!('key' in config)) {
     // If key was not spread in, we can reuse the original props object. This
@@ -330,8 +319,25 @@ export function jsxProd(type, config, maybeKey) {
     // Spreading key is a warning in dev. In a future release, we will not
     // remove a spread key from the props object. (But we'll still warn.) We'll
     // always pass the object straight through.
+    //
+    // This is the common path, and it does a single `'key' in config` probe
+    // rather than also reading `config.key` (which would be a second
+    // absent-property lookup on every element).
     props = config;
   } else {
+    // Key was spread in. If it's defined it overrides `maybeKey`.
+    const configKey = config.key;
+    if (configKey !== undefined) {
+      if (enableOptimisticKey && configKey === REACT_OPTIMISTIC_KEY) {
+        key = REACT_OPTIMISTIC_KEY;
+      } else {
+        if (__DEV__) {
+          checkKeyStringCoercion(configKey);
+        }
+        key = '' + configKey;
+      }
+    }
+
     // We need to remove reserved props (key, prop, ref). Create a fresh props
     // object and copy over all the non-reserved props. We don't use `delete`
     // because in V8 it will deopt the object to dictionary mode.
