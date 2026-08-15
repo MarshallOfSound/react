@@ -595,11 +595,15 @@ export function renderWithHooks<Props, SecondArg>(
   const shouldDoubleRenderDEV =
     __DEV__ && (workInProgress.mode & StrictLegacyMode) !== NoMode;
 
-  shouldDoubleInvokeUserFnsInHooksDEV = shouldDoubleRenderDEV;
+  if (__DEV__) {
+    shouldDoubleInvokeUserFnsInHooksDEV = shouldDoubleRenderDEV;
+  }
   let children = __DEV__
     ? callComponentInDEV(Component, props, secondArg)
     : Component(props, secondArg);
-  shouldDoubleInvokeUserFnsInHooksDEV = false;
+  if (__DEV__) {
+    shouldDoubleInvokeUserFnsInHooksDEV = false;
+  }
 
   // Check if there was a render phase update
   if (didScheduleRenderPhaseUpdateDuringThisPass) {
@@ -1276,7 +1280,7 @@ function mountReducer<S, I, A>(
   let initialState;
   if (init !== undefined) {
     initialState = init(initialArg);
-    if (shouldDoubleInvokeUserFnsInHooksDEV) {
+    if (__DEV__ && shouldDoubleInvokeUserFnsInHooksDEV) {
       setIsStrictModeForDevtools(true);
       try {
         init(initialArg);
@@ -1528,7 +1532,7 @@ function updateReducerImpl<S, A>(
 
         // Process this update.
         const action = update.action;
-        if (shouldDoubleInvokeUserFnsInHooksDEV) {
+        if (__DEV__ && shouldDoubleInvokeUserFnsInHooksDEV) {
           reducer(newState, action);
         }
         if (update.hasEagerState) {
@@ -1923,7 +1927,7 @@ function mountStateImpl<S>(initialState: (() => S) | S): Hook {
     const initialStateInitializer = initialState;
     // $FlowFixMe[incompatible-use]: Flow doesn't like mixed types
     initialState = initialStateInitializer();
-    if (shouldDoubleInvokeUserFnsInHooksDEV) {
+    if (__DEV__ && shouldDoubleInvokeUserFnsInHooksDEV) {
       setIsStrictModeForDevtools(true);
       try {
         // $FlowFixMe[incompatible-use]: Flow doesn't like mixed types
@@ -2948,7 +2952,7 @@ function mountMemo<T>(
   const hook = mountWorkInProgressHook();
   const nextDeps = deps === undefined ? null : deps;
   const nextValue = nextCreate();
-  if (shouldDoubleInvokeUserFnsInHooksDEV) {
+  if (__DEV__ && shouldDoubleInvokeUserFnsInHooksDEV) {
     setIsStrictModeForDevtools(true);
     try {
       nextCreate();
@@ -2975,7 +2979,7 @@ function updateMemo<T>(
     }
   }
   const nextValue = nextCreate();
-  if (shouldDoubleInvokeUserFnsInHooksDEV) {
+  if (__DEV__ && shouldDoubleInvokeUserFnsInHooksDEV) {
     setIsStrictModeForDevtools(true);
     try {
       nextCreate();
